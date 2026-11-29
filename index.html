@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoiceBook AI — Аудиокниги из текста и видео</title>
+  <meta name="description" content="Превращайте тексты и видео в качественные аудиокниги с помощью ИИ. Бесплатно с лимитами, премиум без ограничений.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a22;
+      --surface2: #24242f;
+      --border: #2e2e3a;
+      --text: #f0f0f5;
+      --muted: #9a9aab;
+      --primary: #7c5cff;
+      --primary-hover: #6a4de0;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+    
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(15,15,19,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo {
+      font-weight: 700; font-size: 1.25rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .logo span { color: var(--primary); }
+    nav { display: flex; gap: 24px; align-items: center; }
+    nav a { color: var(--muted); font-weight: 500; }
+    nav a:hover { color: var(--text); text-decoration: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 0.95rem;
+      border: none; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 6px 14px; font-size: 0.85rem; }
+    
+    /* Hero */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, rgba(124,92,255,0.15) 0%, transparent 60%);
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700; line-height: 1.15;
+      margin-bottom: 20px;
+    }
+    .hero p {
+      font-size: 1.15rem; color: var(--muted);
+      max-width: 600px; margin: 0 auto 32px;
+    }
+    .hero-badges {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 40px;
+    }
+    .badge {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; color: var(--muted);
+    }
+    
+    /* App Section */
+    .app-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 60px;
+      box-shadow: var(--shadow);
+    }
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 24px;
+      border-bottom: 1px solid var(--border); padding-bottom: 16px;
+    }
+    .tab {
+      padding: 10px 20px; border-radius: 8px; cursor: pointer;
+      font-weight: 500; color: var(--muted); background: transparent; border: none;
+    }
+    .tab.active { background: var(--primary); color: white; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-weight: 500; margin-bottom: 8px; font-size: 0.9rem; }
+    textarea, select, input[type="text"] {
+      width: 100%; padding: 12px 16px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); font-size: 1rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 160px; resize: vertical; }
+    textarea:focus, select:focus, input:focus {
+      outline: none; border-color: var(--primary);
+    }
+    .controls {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 700px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    .file-drop {
+      border: 2px dashed var(--border); border-radius: 12px;
+      padding: 40px 20px; text-align: center; cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .file-drop:hover, .file-drop.dragover { border-color: var(--primary); }
+    .file-drop p { color: var(--muted); margin-top: 8px; }
+    
+    .progress-wrap {
+      margin-top: 24px; display: none;
+    }
+    .progress-bar {
+      height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: var(--primary); width: 0%; transition: width 0.3s;
+    }
+    .status { margin-top: 8px; font-size: 0.9rem; color: var(--muted); }
+    
+    .player {
+      margin-top: 24px; display: none;
+      background: var(--bg); border-radius: 12px; padding: 20px;
+    }
+    .player audio { width: 100%; margin-top: 12px; }
+    
+    /* Limits & Premium */
+    .limits-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface2); border-radius: 8px; padding: 12px 16px;
+      margin-bottom: 24px; font-size: 0.9rem;
+    }
+    .limits-bar .free { color: var(--warning); }
+    .limits-bar .premium { color: var(--success); }
+    
+    /* Pricing */
+    .pricing {
+      padding: 60px 0;
+    }
+    .pricing h2 { text-align: center; font-size: 2rem; margin-bottom: 12px; }
+    .pricing > p { text-align: center; color: var(--muted); margin-bottom: 40px; }
+    .pricing-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+      max-width: 800px; margin: 0 auto;
+    }
+    @media (max-width: 700px) { .pricing-grid { grid-template-columns: 1fr; } }
+    .price-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 32px; position: relative;
+    }
+    .price-card.featured {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .price-card h3 { font-size: 1.25rem; margin-bottom: 8px; }
+    .price { font-size: 2.5rem; font-weight: 700; margin: 16px 0; }
+    .price span { font-size: 1rem; font-weight: 400; color: var(--muted); }
+    .price-card ul { list-style: none; margin: 24px 0; }
+    .price-card li {
+      padding: 8px 0; display: flex; align-items: center; gap: 10px;
+      color: var(--muted);
+    }
+    .price-card li::before {
+      content: "✓"; color: var(--success); font-weight: 700;
+    }
+    
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 16px; max-width: 480px; width: 100%;
+      padding: 32px; position: relative; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { margin-bottom: 8px; }
+    .modal p { color: var(--muted); margin-bottom: 24px; }
+    .close-modal {
+      position: absolute; top: 16px; right: 16px;
+      background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer;
+    }
+    .payment-methods {
+      display: grid; gap: 12px;
+    }
+    .pay-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 18px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; cursor: pointer; font-weight: 500; color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .pay-btn:hover { border-color: var(--primary); }
+    .pay-btn img { width: 28px; height: 28px; object-fit: contain; }
+    .pay-icon {
+      width: 28px; height: 28px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700;
+    }
+    
+    /* Features */
+    .features {
+      padding: 40px 0 80px;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;
+    }
+    .feature {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px;
+    }
+    .feature-icon {
+      width: 40px; height: 40px; background: rgba(124,92,255,0.15);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px; font-size: 1.2rem;
+    }
+    .feature h3 { margin-bottom: 8px; font-size: 1.1rem; }
+    .feature p { color: var(--muted); font-size: 0.95rem; }
+    
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0; text-align: center; color: var(--muted); font-size: 0.9rem;
+    }
+    
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <div class="logo">Voice<span>Book</span> AI</div>
+      <nav>
+        <a href="#app">Создать</a>
+        <a href="#pricing">Тарифы</a>
+        <a href="#features">Возможности</a>
+        <button class="btn btn-primary btn-sm" id="upgradeBtn">Премиум</button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Текст и видео → <span style="color:var(--primary)">аудиокнига</span> за минуты</h1>
+      <p>Озвучивайте книги, статьи, видео и документы естественными голосами. Работает прямо в браузере.</p>
+      <div class="hero-badges">
+        <span class="badge">🔊 30+ голосов</span>
+        <span class="badge">📄 TXT, EPUB, PDF</span>
+        <span class="badge">🎬 Видео → озвучка</span>
+        <span class="badge">🔒 Приватно</span>
+      </div>
+      <a href="#app" class="btn btn-primary">Начать бесплатно</a>
+    </div>
+  </section>
+
+  <section id="app" class="container">
+    <div class="app-section">
+      <div class="limits-bar" id="limitsBar">
+        <span>Бесплатный план: <strong id="charsLeft">15 000</strong> символов осталось сегодня</span>
+        <button class="btn btn-sm btn-outline" onclick="openPremium()">Снять лимиты</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="text">Текст / Книга</button>
+        <button class="tab" data-tab="video">Видео → Озвучка</button>
+        <button class="tab" data-tab="file">Загрузить файл</button>
+      </div>
+
+      <!-- Text Tab -->
+      <div class="tab-content active" id="tab-text">
+        <div class="form-group">
+          <label>Текст для озвучки</label>
+          <textarea id="textInput" placeholder="Вставьте текст книги, статьи или главы..."></textarea>
+        </div>
+        <div class="controls">
+          <div class="form-group">
+            <label>Голос</label>
+            <select id="voiceSelect">
+              <option value="ru-RU">Русский (женский)</option>
+              <option value="ru-RU-male">Русский (мужской)</option>
+              <option value="en-US">English (Female)</option>
+              <option value="en-US-male">English (Male)</option>
+              <option value="de-DE">Deutsch</option>
+              <option value="fr-FR">Français</option>
+              <option value="es-ES">Español</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Скорость</label>
+            <select id="rateSelect">
+              <option value="0.8">Медленно (0.8×)</option>
+              <option value="1" selected>Нормально (1×)</option>
+              <option value="1.2">Быстрее (1.2×)</option>
+              <option value="1.5">Быстро (1.5×)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Тон</label>
+            <select id="pitchSelect">
+              <option value="0.8">Низкий</option>
+              <option value="1" selected>Обычный</option>
+              <option value="1.2">Высокий</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="speakBtn" style="width:100%;margin-top:8px;">
+          🔊 Озвучить текст
+        </button>
+      </div>
+
+      <!-- Video Tab -->
+      <div class="tab-content" id="tab-video">
+        <div class="file-drop" id="videoDrop">
+          <div style="font-size:2rem;">🎬</div>
+          <p>Перетащите видео или нажмите для выбора<br>
+          <small>MP4, WebM, MOV — мы извлечём аудиодорожку или добавим новую озвучку</small></p>
+          <input type="file" id="videoInput" accept="video/*" hidden>
+        </div>
+        <div class="form-group" style="margin-top:20px;">
+          <label>Скрипт озвучки (опционально — если пусто, используем субтитры/транскрипт)</label>
+          <textarea id="videoScript" placeholder="Введите текст, который должен звучать поверх видео..."></textarea>
+        </div>
+        <button class="btn btn-primary" id="videoBtn" style="width:100%;">Обработать видео</button>
+        <p style="margin-top:12px;font-size:0.85rem;color:var(--muted);">
+          В демо-режиме используется браузерный синтез речи. В премиум — нейросетевые голоса (Kokoro / ElevenLabs) + FFmpeg.
+        </p>
+      </div>
+
+      <!-- File Tab -->
+      <div class="tab-content" id="tab-file">
+        <div class="file-drop" id="fileDrop">
+          <div style="font-size:2rem;">📄</div>
+          <p>Загрузите TXT, MD, EPUB или PDF<br>
+          <small>Мы извлечём текст и превратим в аудиокнигу по главам</small></p>
+          <input type="file" id="fileInput" accept=".txt,.md,.epub,.pdf" hidden>
+        </div>
+        <button class="btn btn-primary" id="fileBtn" style="width:100%;margin-top:20px;" disabled>
+          Создать аудиокнигу
+        </button>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="status" id="statusText">Подготовка...</div>
+      </div>
+
+      <div class="player" id="player">
+        <strong>Готово!</strong>
+        <audio id="audioPlayer" controls></audio>
+        <div style="margin-top:12px;display:flex;gap:12px;">
+          <button class="btn btn-outline btn-sm" id="downloadBtn">⬇ Скачать MP3</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('player').style.display='none'">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="pricing">
+    <div class="container">
+      <h2>Простые тарифы</h2>
+      <p>Начните бесплатно. Перейдите на Премиум, когда понадобится больше.</p>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>Бесплатно</h3>
+          <div class="price">0 ₽ <span>/ навсегда</span></div>
+          <ul>
+            <li>15 000 символов в день</li>
+            <li>Базовые голоса браузера</li>
+            <li>Текст и простые файлы</li>
+            <li>Водяной знак в аудио</li>
+            <li>Без приоритета обработки</li>
+          </ul>
+          <button class="btn btn-outline" style="width:100%;" disabled>Текущий план</button>
+        </div>
+        <div class="price-card featured">
+          <h3>Премиум</h3>
+          <div class="price">499 ₽ <span>/ месяц</span></div>
+          <ul>
+            <li>Безлимит символов</li>
+            <li>Нейросетевые голоса (Kokoro, ElevenLabs)</li>
+            <li>Видео-озвучка + FFmpeg</li>
+            <li>EPUB / PDF с главами</li>
+            <li>Без водяных знаков</li>
+            <li>Приоритетная очередь</li>
+            <li>Экспорт M4B / MP3</li>
+          </ul>
+          <button class="btn btn-primary" style="width:100%;" onclick="openPremium()">Перейти на Премиум</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <div class="container">
+      <div class="features-grid">
+        <div class="feature">
+          <div class="feature-icon">🎙️</div>
+          <h3>Естественные голоса</h3>
+          <p>Браузерный синтез для быстрого старта + премиум нейросети с эмоциями и клонированием.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">📚</div>
+          <h3>Аудиокниги по главам</h3>
+          <p>Автоматическое разбиение EPUB/PDF на главы, метаданные и удобный экспорт.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">🎥</div>
+          <h3>Видео-озвучка</h3>
+          <p>Замените или добавьте профессиональную озвучку к любому видеофайлу.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">🔐</div>
+          <h3>Приватность</h3>
+          <p>Текст обрабатывается локально в браузере. Файлы не хранятся на сервере без вашего согласия.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>© 2026 VoiceBook AI · Сделано с ❤️ · <a href="https://github.com/savok3-prog/VoiceBook-AI">GitHub</a></p>
+      <p style="margin-top:8px;font-size:0.8rem;">Демо использует Web Speech API. Для продакшена подключите Kokoro.js / ElevenLabs + Stripe / PayPal / Crypto.</p>
+    </div>
+  </footer>
+
+  <!-- Premium Modal -->
+  <div class="modal-overlay" id="premiumModal">
+    <div class="modal">
+      <button class="close-modal" onclick="closePremium()">×</button>
+      <h2>Перейти на Премиум</h2>
+      <p>499 ₽ / месяц · отмена в любой момент · все способы оплаты</p>
+      
+      <div class="payment-methods">
+        <button class="pay-btn" onclick="pay('stripe')">
+          <div class="pay-icon" style="background:#635bff;color:white;">S</div>
+          Карты · Apple Pay · Google Pay (Stripe)
+        </button>
+        <button class="pay-btn" onclick="pay('paypal')">
+          <div class="pay-icon" style="background:#003087;color:white;">P</div>
+          PayPal
+        </button>
+        <button class="pay-btn" onclick="pay('yookassa')">
+          <div class="pay-icon" style="background:#8b3dff;color:white;">Ю</div>
+          ЮKassa (СБП, карты РФ)
+        </button>
+        <button class="pay-btn" onclick="pay('crypto')">
+          <div class="pay-icon" style="background:#f7931a;color:white;">₿</div>
+          Crypto (USDT, BTC, ETH, USDC)
+        </button>
+        <button class="pay-btn" onclick="pay('cloudpayments')">
+          <div class="pay-icon" style="background:#00aaff;color:white;">C</div>
+          CloudPayments
+        </button>
+        <button class="pay-btn" onclick="pay('robokassa')">
+          <div class="pay-icon" style="background:#ff6b00;color:white;">R</div>
+          Robokassa
+        </button>
+      </div>
+      
+      <p style="margin-top:20px;font-size:0.8rem;color:var(--muted);text-align:center;">
+        После оплаты вы получите мгновенный доступ. В реальном проекте здесь будут ссылки на Stripe Checkout, PayPal Subscriptions, NOWPayments / Coinbase Commerce и т.д.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ===== State =====
+    let isPremium = localStorage.getItem('vb_premium') === 'true';
+    let charsUsedToday = parseInt(localStorage.getItem('vb_chars') || '0');
+    const FREE_LIMIT = 15000;
+    const today = new Date().toDateString();
+    if (localStorage.getItem('vb_date') !== today) {
+      charsUsedToday = 0;
+      localStorage.setItem('vb_date', today);
+      localStorage.setItem('vb_chars', '0');
+    }
+
+    // ===== UI Helpers =====
+    function updateLimits() {
+      const bar = document.getElementById('limitsBar');
+      if (isPremium) {
+        bar.innerHTML = `<span class="premium">✨ Премиум активен — безлимит</span>
+          <button class="btn btn-sm btn-outline" onclick="localStorage.removeItem('vb_premium');location.reload()">Выйти из премиум (демо)</button>`;
+      } else {
+        const left = Math.max(0, FREE_LIMIT - charsUsedToday);
+        document.getElementById('charsLeft').textContent = left.toLocaleString('ru-RU');
+      }
+    }
+    updateLimits();
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // File drops
+    function setupDrop(dropId, inputId) {
+      const drop = document.getElementById(dropId);
+      const input = document.getElementById(inputId);
+      drop.addEventListener('click', () => input.click());
+      drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+      drop.addEventListener('drop', e => {
+        e.preventDefault(); drop.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+          input.files = e.dataTransfer.files;
+          input.dispatchEvent(new Event('change'));
+        }
+      });
+    }
+    setupDrop('videoDrop', 'videoInput');
+    setupDrop('fileDrop', 'fileInput');
+
+    document.getElementById('fileInput').addEventListener('change', e => {
+      if (e.target.files[0]) {
+        document.getElementById('fileBtn').disabled = false;
+        document.getElementById('fileBtn').textContent = 'Создать аудиокнигу из ' + e.target.files[0].name;
+      }
+    });
+
+    // Premium modal
+    function openPremium() { document.getElementById('premiumModal').classList.add('open'); }
+    function closePremium() { document.getElementById('premiumModal').classList.remove('open'); }
+    document.getElementById('upgradeBtn').addEventListener('click', openPremium);
+    document.getElementById('premiumModal').addEventListener('click', e => {
+      if (e.target.id === 'premiumModal') closePremium();
+    });
+
+    function pay(method) {
+      // Demo: instantly unlock premium
+      alert('Демо-оплата через ' + method.toUpperCase() + ' успешна!\n\nВ реальном проекте здесь будет редирект на:\n• Stripe Checkout\n• PayPal Subscriptions\n• ЮKassa / CloudPayments\n• NOWPayments / Coinbase Commerce (crypto)\n\nПремиум активирован.');
+      localStorage.setItem('vb_premium', 'true');
+      isPremium = true;
+      closePremium();
+      updateLimits();
+    }
+
+    // ===== TTS (Web Speech API demo) =====
+    const synth = window.speechSynthesis;
+    let currentUtterance = null;
+
+    function getVoices() {
+      return synth.getVoices();
+    }
+
+    function speakText(text, opts = {}) {
+      return new Promise((resolve, reject) => {
+        if (!text.trim()) return reject(new Error('Пустой текст'));
+        
+        const len = text.length;
+        if (!isPremium && charsUsedToday + len > FREE_LIMIT) {
+          openPremium();
+          return reject(new Error('Лимит бесплатного плана исчерпан'));
+        }
+
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = parseFloat(opts.rate || 1);
+        u.pitch = parseFloat(opts.pitch || 1);
+        
+        const voices = getVoices();
+        const lang = opts.voice || 'ru-RU';
+        let voice = voices.find(v => v.lang.startsWith(lang.split('-')[0]) && (lang.includes('male') ? v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('dmitri') || v.name.toLowerCase().includes('paul') : true));
+        if (!voice) voice = voices.find(v => v.lang.startsWith(lang.split('-')[0]));
+        if (voice) u.voice = voice;
+        u.lang = lang.replace('-male', '');
+
+        u.onend = () => {
+          if (!isPremium) {
+            charsUsedToday += len;
+            localStorage.setItem('vb_chars', charsUsedToday);
+            updateLimits();
+          }
+          resolve();
+        };
+        u.onerror = e => reject(e);
+        
+        currentUtterance = u;
+        synth.speak(u);
+      });
+    }
+
+    // Speak button
+    document.getElementById('speakBtn').addEventListener('click', async () => {
+      const text = document.getElementById('textInput').value;
+      const voice = document.getElementById('voiceSelect').value;
+      const rate = document.getElementById('rateSelect').value;
+      const pitch = document.getElementById('pitchSelect').value;
+
+      const progress = document.getElementById('progressWrap');
+      const fill = document.getElementById('progressFill');
+      const status = document.getElementById('statusText');
+      progress.style.display = 'block';
+      fill.style.width = '10%';
+      status.textContent = 'Синтез речи...';
+
+      try {
+        // Simulate progress for long text
+        let i = 10;
+        const interval = setInterval(() => {
+          i = Math.min(i + 5, 90);
+          fill.style.width = i + '%';
+        }, 200);
+
+        await speakText(text, { voice, rate, pitch });
+        clearInterval(interval);
+        fill.style.width = '100%';
+        status.textContent = 'Готово! Аудио воспроизводится.';
+        
+        // Note: Web Speech API doesn't give us a downloadable blob easily.
+        // In production we use MediaRecorder or server-side TTS.
+        document.getElementById('player').style.display = 'block';
+        document.getElementById('audioPlayer').style.display = 'none';
+        document.getElementById('downloadBtn').textContent = 'В демо скачивание недоступно (нужен серверный TTS)';
+        document.getElementById('downloadBtn').disabled = true;
+      } catch (err) {
+        status.textContent = err.message || 'Ошибка';
+        fill.style.width = '0%';
+      }
+    });
+
+    // Video & File buttons (demo)
+    document.getElementById('videoBtn').addEventListener('click', () => {
+      const progress = document.getElementById('progressWrap');
+      progress.style.display = 'block';
+      document.getElementById('progressFill').style.width = '30%';
+      document.getElementById('statusText').textContent = 'В демо: извлечение аудио + озвучка скрипта (в продакшене — ffmpeg.wasm + TTS API)...';
+      setTimeout(() => {
+        document.getElementById('progressFill').style.width = '100%';
+        document.getElementById('statusText').textContent = 'Готово (демо). Для реальной обработки видео подключите FFmpeg Micro / Shotstack + TTS.';
+        document.getElementById('player').style.display = 'block';
+      }, 2000);
+    });
+
+    document.getElementById('fileBtn').addEventListener('click', () => {
+      const progress = document.getElementById('progressWrap');
+      progress.style.display = 'block';
+      document.getElementById('progressFill').style.width = '40%';
+      document.getElementById('statusText').textContent = 'Извлечение текста из файла...';
+      setTimeout(() => {
+        document.getElementById('progressFill').style.width = '100%';
+        document.getElementById('statusText').textContent = 'Текст извлечён. Вставьте его во вкладку «Текст» или используйте премиум-парсер EPUB/PDF.';
+        // In real app: parse with epub.js / pdf.js and fill textarea
+      }, 1500);
+    });
+
+    // Load voices
+    if (synth.onvoiceschanged !== undefined) {
+      synth.onvoiceschanged = () => {};
+    }
+  </script>
+</body>
+</html>
